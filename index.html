@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Detektor Garam IoT</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .card { background: #e9ecef; padding: 15px; margin-bottom: 15px; border-radius: 5px; text-align: center; }
+        .value { font-size: 2em; font-weight: bold; color: #007bff; }
+        .calculator { background: #d4edda; padding: 15px; border-radius: 5px; }
+        input[type="number"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1.1em; }
+        label { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="text-align: center;">Monitor Kadar Garam IoT</h2>
+    
+    <div class="card">
+        <div>Pembacaan Sensor Filtrat (PPM)</div>
+        <div class="value" id="ppmValue">0</div>
+    </div>
+
+    <div class="card">
+        <div>Estimasi Kadar Garam per 1 Gram Makanan</div>
+        <div class="value" id="saltPer1g">0.000 <span style="font-size: 0.5em; color: #666;">Gram</span></div>
+    </div>
+
+    <div class="calculator">
+        <label for="portionWeight">Kalkulator Estimasi 1 Porsi Makanan (Gram):</label>
+        <input type="number" id="portionWeight" placeholder="Contoh berat porsi: 135">
+        
+        <div style="margin-top: 15px;">Estimasi Total Garam dalam 1 Porsi:</div>
+        <div class="value" id="totalSalt" style="color: #28a745;">0.00 <span style="font-size: 0.5em; color: #666;">Gram</span></div>
+    </div>
+</div>
+
+<script type="module">
+    // Impor SDK Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    // Konfigurasi Firebase Realtime Database Anda
+    const firebaseConfig = {
+        apiKey: "AIzaSyAiDKomY9bFGt0J-RaVPxzHE4TOtrt19Uo",
+        authDomain: "kadargaram-4a8ec.firebaseapp.com",
+        databaseURL: "https://kadargaram-4a8ec-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "kadargaram-4a8ec",
+        storageBucket: "kadargaram-4a8ec.firebasestorage.app",
+        messagingSenderId: "1084470209418",
+        appId: "1:1084470209418:web:b095543c6f350f5618f673"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let currentSaltPer1g = 0;
+
+    // Mendengarkan data PPM dari Firebase pada node 'sensor/ppm'
+    const sensorRef = ref(db, 'sensor/ppm');
+    onValue(sensorRef, (snapshot) => {
+        const ppm = snapshot.val() || 0;
+        document.getElementById('ppmValue').innerText = ppm;
+
+        // Eksekusi algoritma metodologi pengenceran bertingkat
+        const pengenceran = 10;
+        const volumeAkhir = 0.02; // 20 ml = 0.02 Liter
+        const beratSampelAwal = 0.1; // gram
+
+        const totalPpm = ppm * pengenceran;
+        const estimasiMg = totalPpm * volumeAkhir;
+        const estimasiGram = estimasiMg / 1000;
+        
+        // Konversi basis menjadi 1 gram
+        currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1;
+        
+        // Menampilkan 3 angka di belakang koma untuk akurasi nilai yang kecil
+        document.getElementById('saltPer1g').innerText = currentSaltPer1g.toFixed(3);
+        calculateTotal(); 
+    });
+
+    // Pemicu kalkulator saat input diketik
+    document.getElementById('portionWeight').addEventListener('input', calculateTotal);
+
+    function calculateTotal() {
+        const portion = parseFloat(document.getElementById('portionWeight').value) || 0;
+        // Kalkulasi langsung dari basis 1 gram
+        const totalSalt = currentSaltPer1g * portion;
+        document.getElementById('totalSalt').innerText = totalSalt.toFixed(2);
+    }
+</script>
+</body>
+</html>
