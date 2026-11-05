@@ -12,6 +12,24 @@
         .calculator { background: #d4edda; padding: 15px; border-radius: 5px; }
         input[type="number"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1.1em; }
         label { font-weight: bold; }
+        
+        /* Gaya untuk tombol Hold */
+        .btn-hold {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background-color: #007bff; /* Biru secara default */
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: background-color 0.3s;
+        }
+        .btn-hold.active {
+            background-color: #dc3545; /* Berubah merah saat ditahan */
+        }
     </style>
 </head>
 <body>
@@ -24,17 +42,20 @@
         <div class="value" id="ppmValue">0</div>
     </div>
 
+    <!-- Tombol Hold -->
+    <button id="holdBtn" class="btn-hold">Hold</button>
+
     <div class="card">
         <div>Estimasi Kadar Garam per 1 Gram Makanan</div>
         <div class="value" id="saltPer1g">0.000 <span style="font-size: 0.5em; color: #666;">Gram</span></div>
     </div>
 
     <div class="calculator">
-        <label for="portionWeight">Kalkulator Estimasi 1 Porsi Makanan (Gram):</label>
+        <label for="portionWeight" style="text-align: center; display: block;">Kalkulator Estimasi 1 Porsi Makanan (Gram):</label>
         <input type="number" id="portionWeight" placeholder="Contoh berat porsi: 135">
         
-        <div style="margin-top: 15px;">Estimasi Total Garam dalam 1 Porsi:</div>
-        <div class="value" id="totalSalt" style="color: #28a745;">0.00 <span style="font-size: 0.5em; color: #666;">Gram</span></div>
+        <div style="margin-top: 15px; text-align: center;">Estimasi Total Garam dalam 1 Porsi:</div>
+        <div class="value" id="totalSalt" style="color: #28a745; text-align: center;">0.00 <span style="font-size: 0.5em; color: #666;">Gram</span></div>
     </div>
 </div>
 
@@ -43,7 +64,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-    // Konfigurasi Firebase Realtime Database Anda
+    // Konfigurasi Firebase Realtime Database
     const firebaseConfig = {
         apiKey: "AIzaSyAiDKomY9bFGt0J-RaVPxzHE4TOtrt19Uo",
         authDomain: "kadargaram-4a8ec.firebaseapp.com",
@@ -58,36 +79,67 @@
     const db = getDatabase(app);
 
     let currentSaltPer1g = 0;
+    
+    // Variabel untuk algoritma Moving Average
+    let ppmBuffer = [];
+    const maxBufferSize = 5;
+
+    // Variabel dan event listener untuk fitur Hold
+    let isHeld = false;
+    const holdBtn = document.getElementById('holdBtn');
+    
+    holdBtn.addEventListener('click', () => {
+        isHeld = !isHeld; // Membalikkan status (true ke false, atau sebaliknya)
+        
+        if (isHeld) {
+            holdBtn.innerText = "Resume";
+            holdBtn.classList.add('active'); // Mengubah warna tombol jadi merah
+        } else {
+            holdBtn.innerText = "Hold";
+            holdBtn.classList.remove('active'); // Mengembalikan warna ke biru
+        }
+    });
 
     // Mendengarkan data PPM dari Firebase pada node 'sensor/ppm'
     const sensorRef = ref(db, 'sensor/ppm');
     onValue(sensorRef, (snapshot) => {
-        const ppm = snapshot.val() || 0;
-        document.getElementById('ppmValue').innerText = ppm;
+        const rawPpm = snapshot.val() || 0;
+        
+        // Tetap masukkan data ke buffer meskipun sedang di-Hold, 
+        // agar saat di-Resume, angkanya langsung menggunakan data terbaru
+        ppmBuffer.push(rawPpm);
+        if (ppmBuffer.length > maxBufferSize) {
+            ppmBuffer.shift();
+        }
 
-        // Eksekusi algoritma metodologi pengenceran bertingkat
+        // JIKA TOMBOL HOLD DITEKAN, HENTIKAN PEMBARUAN TAMPILAN DI BAWAH INI
+        if (isHeld) return;
+
+        // Menghitung nilai rata-rata dari data di dalam buffer
+        const sumPpm = ppmBuffer.reduce((a, b) => a + b, 0);
+        const avgPpm = sumPpm / ppmBuffer.length;
+
+        document.getElementById('ppmValue').innerText = avgPpm.toFixed(1);
+
+        // Eksekusi algoritma metodologi
         const pengenceran = 10;
         const volumeAkhir = 0.02; // 20 ml = 0.02 Liter
         const beratSampelAwal = 0.1; // gram
 
-        const totalPpm = ppm * pengenceran;
-        const estimasiMg = totalPpm * volumeAkhir;
-        const estimasiGram = estimasiMg / 1000;
+        const totalPpm = avgPpm * pengenceran; 
+        const estimasiMg = totalPpm * volumeAkhir; 
+        const estimasiGram = estimasiMg / 1000; 
         
-        // Konversi basis menjadi 1 gram
-        currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1;
+        currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1; 
         
-        // Menampilkan 3 angka di belakang koma untuk akurasi nilai yang kecil
         document.getElementById('saltPer1g').innerText = currentSaltPer1g.toFixed(3);
         calculateTotal(); 
     });
 
-    // Pemicu kalkulator saat input diketik
     document.getElementById('portionWeight').addEventListener('input', calculateTotal);
 
     function calculateTotal() {
         const portion = parseFloat(document.getElementById('portionWeight').value) || 0;
-        // Kalkulasi langsung dari basis 1 gram
         const totalSalt = currentSaltPer1g * portion;
         document.getElementById('totalSalt').innerText = totalSalt.toFixed(2);
     }
