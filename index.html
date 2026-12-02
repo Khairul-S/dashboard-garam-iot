@@ -10,9 +10,6 @@
         .card { background: #e9ecef; padding: 15px; margin-bottom: 15px; border-radius: 5px; text-align: center; }
         .value { font-size: 2em; font-weight: bold; color: #007bff; }
         .unit { font-size: 0.5em; color: #666; }
-        .calculator { background: #d4edda; padding: 15px; border-radius: 5px; margin-bottom: 15px; }
-        input[type="number"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1.1em; }
-        label { font-weight: bold; }
         
         /* Tombol Hold */
         .btn-hold {
@@ -35,7 +32,7 @@
         /* Badge Kategori Kadar Garam */
         .category-badge {
             display: inline-block;
-            margin-top: 10px;
+            margin-top: 12px;
             padding: 8px 20px;
             border-radius: 20px;
             font-weight: bold;
@@ -72,31 +69,21 @@
         <div class="value" id="ppmValue">0</div>
     </div>
 
-    <button id="holdBtn" class="btn-hold">Tahan Nilai (Hold)</button>
+    <button id="holdBtn" class="btn-hold">Hold</button>
 
     <div class="card">
-        <div>Estimasi Kadar Garam per 1 Gram Makanan</div>
+        <div>Estimasi Kadar Garam</div>
         <div class="value"><span id="saltPer1g">0.000</span> <span class="unit">Gram</span></div>
-    </div>
-
-    <div class="calculator">
-        <label for="portionWeight" style="text-align: center; display: block;">Kalkulator Estimasi 1 Porsi Makanan (Gram):</label>
-        <input type="number" id="portionWeight" placeholder="Contoh berat porsi: 135">
         
-        <div style="margin-top: 15px; text-align: center;">Estimasi Total Garam dalam 1 Porsi:</div>
-        <div class="value" style="color: #28a745; text-align: center;">
-            <span id="totalSalt">0.00</span> <span class="unit">Gram</span>
-        </div>
-
-        <!-- Indikator Kategori -->
-        <div style="text-align: center;">
-            <div id="saltCategory" class="category-badge">Masukkan Berat Porsi</div>
+        <!-- Indikator Kategori mengikuti Estimasi per 1 Gram -->
+        <div>
+            <div id="saltCategory" class="category-badge cat-rendah">Kategori: Rendah</div>
         </div>
     </div>
 
     <!-- Keterangan Rentang -->
     <div class="legend">
-        <h4>Kategori Kadar Garam per Porsi</h4>
+        <h4>Kategori Kadar Garam</h4>
         <ul>
             <li><span class="dot" style="background: #28a745;"></span> 0 – 0,5 g : Rendah</li>
             <li><span class="dot" style="background: #ffc107;"></span> 0,5 – 1 g : Sedang</li>
@@ -123,7 +110,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    let currentSaltPer1g = 0;
     let ppmBuffer = [];
     const maxBufferSize = 5;
 
@@ -133,10 +119,10 @@
     holdBtn.addEventListener('click', () => {
         isHeld = !isHeld;
         if (isHeld) {
-            holdBtn.innerText = "Lanjutkan Pembaruan (Resume)";
+            holdBtn.innerText = "Resume";
             holdBtn.classList.add('active');
         } else {
-            holdBtn.innerText = "Tahan Nilai (Hold)";
+            holdBtn.innerText = "Hold";
             holdBtn.classList.remove('active');
         }
     });
@@ -165,34 +151,23 @@
         const estimasiMg = totalPpm * volumeAkhir; 
         const estimasiGram = estimasiMg / 1000; 
         
-        currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1; 
+        const currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1; 
         
         document.getElementById('saltPer1g').innerText = currentSaltPer1g.toFixed(3);
-        calculateTotal(); 
+        updateCategory(currentSaltPer1g);
     });
 
-    document.getElementById('portionWeight').addEventListener('input', calculateTotal);
-
-    function calculateTotal() {
-        const portion = parseFloat(document.getElementById('portionWeight').value) || 0;
-        const totalSalt = currentSaltPer1g * portion;
-        document.getElementById('totalSalt').innerText = totalSalt.toFixed(2);
-
+    function updateCategory(saltValue) {
         const badge = document.getElementById('saltCategory');
-        badge.className = 'category-badge'; // Reset warna
+        badge.className = 'category-badge';
 
-        if (portion <= 0) {
-            badge.innerText = "Masukkan Berat Porsi";
-            return;
-        }
-
-        if (totalSalt <= 0.5) {
+        if (saltValue <= 0.5) {
             badge.innerText = "Kategori: Rendah";
             badge.classList.add('cat-rendah');
-        } else if (totalSalt <= 1.0) {
+        } else if (saltValue <= 1.0) {
             badge.innerText = "Kategori: Sedang";
             badge.classList.add('cat-sedang');
-        } else if (totalSalt <= 2.5) {
+        } else if (saltValue <= 2.5) {
             badge.innerText = "Kategori: Tinggi";
             badge.classList.add('cat-tinggi');
         } else {
