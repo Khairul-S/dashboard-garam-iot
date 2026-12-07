@@ -40,9 +40,9 @@
             color: #fff;
             background-color: #6c757d;
         }
-        .cat-rendah { background-color: #28a745; }       /* Hijau */
+        .cat-rendah { background-color: #28a745; }        /* Hijau */
         .cat-sedang { background-color: #ffc107; color: #333; } /* Kuning */
-        .cat-tinggi { background-color: #fd7e14; }       /* Oranye */
+        .cat-tinggi { background-color: #fd7e14; }        /* Oranye */
         .cat-sangat-tinggi { background-color: #dc3545; } /* Merah */
 
         /* Keterangan Rentang */
@@ -65,15 +65,15 @@
     <h2 style="text-align: center;">Monitor Kadar Garam IoT</h2>
     
     <div class="card">
-        <div>Pembacaan Sensor (PPM)</div>
-        <div class="value" id="ppmValue">0</div>
+        <div>Pembacaan Sensor (PPM) <br><span style="font-size: 0.75em; color: #666;">(Rata-rata 5 Sampel Terakhir)</span></div>
+        <div class="value" id="ppmValue">0.0</div>
     </div>
 
-    <button id="holdBtn" class="btn-hold">Hold</button>
+    <button id="holdBtn" class="btn-hold">Tahan Nilai (Hold)</button>
 
     <div class="card">
-        <div>Estimasi Kadar Garam</div>
-        <div class="value"><span id="saltValue">0.000</span> <span class="unit">Gram</span></div>
+        <div>Estimasi Kadar Garam (per 1 Liter)</div>
+        <div class="value"><span id="saltValue">0.000</span> <span class="unit">Gram/L</span></div>
         
         <div>
             <div id="saltCategory" class="category-badge cat-rendah">Kategori: Rendah</div>
@@ -118,10 +118,10 @@
     holdBtn.addEventListener('click', () => {
         isHeld = !isHeld;
         if (isHeld) {
-            holdBtn.innerText = "Resume";
+            holdBtn.innerText = "Lanjutkan Pembaruan (Resume)";
             holdBtn.classList.add('active');
         } else {
-            holdBtn.innerText = "Hold";
+            holdBtn.innerText = "Tahan Nilai (Hold)";
             holdBtn.classList.remove('active');
         }
     });
@@ -142,10 +142,8 @@
 
         document.getElementById('ppmValue').innerText = avgPpm.toFixed(1);
 
-        // Metodologi baru: 0,1 gram sampel dalam 100 ml (0,1 Liter) aquades
-        const volumePelarut = 0.1; // 100 ml = 0,1 Liter
-        const estimasiMg = avgPpm * volumePelarut;
-        const estimasiGram = estimasiMg / 1000; // 1000 ppm = 0,1 gram; 900 ppm = 0,09 gram
+        // Konversi langsung tanpa pengenceran: 1000 ppm = 1 gram/Liter
+        const estimasiGram = avgPpm / 1000;
         
         document.getElementById('saltValue').innerText = estimasiGram.toFixed(3);
         updateCategory(estimasiGram);
