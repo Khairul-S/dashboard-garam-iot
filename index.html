@@ -65,14 +65,14 @@
     <h2 style="text-align: center;">Monitor Kadar Garam IoT</h2>
     
     <div class="card">
-        <div>Pembacaan Sensor (PPM) <br><span style="font-size: 0.75em; color: #666;">(Rata-rata 5 Sampel Terakhir)</span></div>
+        <div>Pembacaan Sensor (PPM)</span></div>
         <div class="value" id="ppmValue">0.0</div>
     </div>
 
-    <button id="holdBtn" class="btn-hold">Tahan Nilai (Hold)</button>
+    <button id="holdBtn" class="btn-hold">Hold</button>
 
     <div class="card">
-        <div>Estimasi Kadar Garam (per 1 Liter)</div>
+        <div>Estimasi Kadar Garam</div>
         <div class="value"><span id="saltValue">0.000</span> <span class="unit">Gram/L</span></div>
         
         <div>
@@ -118,10 +118,10 @@
     holdBtn.addEventListener('click', () => {
         isHeld = !isHeld;
         if (isHeld) {
-            holdBtn.innerText = "Lanjutkan Pembaruan (Resume)";
+            holdBtn.innerText = "Resume";
             holdBtn.classList.add('active');
         } else {
-            holdBtn.innerText = "Tahan Nilai (Hold)";
+            holdBtn.innerText = "Hold";
             holdBtn.classList.remove('active');
         }
     });
