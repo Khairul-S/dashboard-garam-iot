@@ -38,7 +38,7 @@
             font-weight: bold;
             font-size: 1.1em;
             color: #fff;
-            background-color: #6c757d; /* Abu-abu default */
+            background-color: #6c757d;
         }
         .cat-rendah { background-color: #28a745; }       /* Hijau */
         .cat-sedang { background-color: #ffc107; color: #333; } /* Kuning */
@@ -65,7 +65,7 @@
     <h2 style="text-align: center;">Monitor Kadar Garam IoT</h2>
     
     <div class="card">
-        <div>Pembacaan Sensor Filtrat (PPM)</div>
+        <div>Pembacaan Sensor (PPM)</div>
         <div class="value" id="ppmValue">0</div>
     </div>
 
@@ -73,9 +73,8 @@
 
     <div class="card">
         <div>Estimasi Kadar Garam</div>
-        <div class="value"><span id="saltPer1g">0.000</span> <span class="unit">Gram</span></div>
+        <div class="value"><span id="saltValue">0.000</span> <span class="unit">Gram</span></div>
         
-        <!-- Indikator Kategori mengikuti Estimasi per 1 Gram -->
         <div>
             <div id="saltCategory" class="category-badge cat-rendah">Kategori: Rendah</div>
         </div>
@@ -143,18 +142,13 @@
 
         document.getElementById('ppmValue').innerText = avgPpm.toFixed(1);
 
-        const pengenceran = 10;
-        const volumeAkhir = 0.02;
-        const beratSampelAwal = 0.1;
-
-        const totalPpm = avgPpm * pengenceran; 
-        const estimasiMg = totalPpm * volumeAkhir; 
-        const estimasiGram = estimasiMg / 1000; 
+        // Metodologi baru: 0,1 gram sampel dalam 100 ml (0,1 Liter) aquades
+        const volumePelarut = 0.1; // 100 ml = 0,1 Liter
+        const estimasiMg = avgPpm * volumePelarut;
+        const estimasiGram = estimasiMg / 1000; // 1000 ppm = 0,1 gram; 900 ppm = 0,09 gram
         
-        const currentSaltPer1g = (estimasiGram / beratSampelAwal) * 1; 
-        
-        document.getElementById('saltPer1g').innerText = currentSaltPer1g.toFixed(3);
-        updateCategory(currentSaltPer1g);
+        document.getElementById('saltValue').innerText = estimasiGram.toFixed(3);
+        updateCategory(estimasiGram);
     });
 
     function updateCategory(saltValue) {
